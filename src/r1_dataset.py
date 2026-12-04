@@ -136,8 +136,8 @@ def save_split_csvs(split, subjects, activities, symbols, activity_labels):
 
 
 def save_metadata(tau_tilt, tau_low, tau_high, train_sym, test_sym):
-    tr_counts = np.bincount(train_sym, minlength=6)
-    te_counts = np.bincount(test_sym, minlength=6)
+    tr_counts = np.bincount(train_sym, minlength=len(SYMBOLS))
+    te_counts = np.bincount(test_sym, minlength=len(SYMBOLS))
 
     with (OUT_DATA / "symbol_codebook.csv").open("w", encoding="utf-8", newline="") as f:
         writer = csv.writer(f)
@@ -205,9 +205,10 @@ def make_plots(tr_subj, tr_motion, tr_grav, tr_sym, te_sym, tau_tilt, tau_low, t
 
     # Plot 2: Symbol distribution (train vs test)
     fig, ax = plt.subplots(figsize=(9, 4.5))
-    x = np.arange(6)
-    tr_pct = 100.0 * np.bincount(tr_sym, minlength=6) / len(tr_sym)
-    te_pct = 100.0 * np.bincount(te_sym, minlength=6) / len(te_sym)
+    n_sym = len(SYMBOLS)
+    x = np.arange(n_sym)
+    tr_pct = 100.0 * np.bincount(tr_sym, minlength=n_sym) / len(tr_sym)
+    te_pct = 100.0 * np.bincount(te_sym, minlength=n_sym) / len(te_sym)
 
     ax.bar(x - 0.18, tr_pct, width=0.36, label="Train (21 subjects)")
     ax.bar(x + 0.18, te_pct, width=0.36, label="Test (9 subjects)")
@@ -222,8 +223,9 @@ def make_plots(tr_subj, tr_motion, tr_grav, tr_sym, te_sym, tau_tilt, tau_low, t
     fig.savefig(PLOT_DIR / "r1_symbol_distribution.png", dpi=150)
     plt.close(fig)
 
-    # Plot 3: Subject 1 timeline
-    mask = tr_subj == 1
+    # Plot 3: First training subject timeline
+    first_subj = int(tr_subj[0])
+    mask = tr_subj == first_subj
     seq = tr_sym[mask]
     t = np.arange(len(seq))
 
@@ -232,14 +234,14 @@ def make_plots(tr_subj, tr_motion, tr_grav, tr_sym, te_sym, tau_tilt, tau_low, t
     axes[0].axhline(tau_low, color="black", linestyle="--", linewidth=0.9)
     axes[0].axhline(tau_high, color="tab:orange", linestyle=":", linewidth=1)
     axes[0].set_ylabel("Motion RMS (g)")
-    axes[0].set_title("Subject 1 Sensor Signals and Discretized Sequence")
+    axes[0].set_title(f"Subject {first_subj} Sensor Signals and Discretized Sequence")
 
     axes[1].plot(t, tr_grav[mask], color="tab:blue", linewidth=1)
     axes[1].axhline(tau_tilt, color="red", linestyle="-.", linewidth=0.9)
     axes[1].set_ylabel("Gravity X (g)")
 
     axes[2].step(t, seq, where="mid", color="tab:purple", linewidth=1.1)
-    axes[2].set_yticks(range(6))
+    axes[2].set_yticks(range(n_sym))
     axes[2].set_yticklabels([f"{s[1]} ({s[2]})" for s in SYMBOLS], fontsize=8)
     axes[2].set_xlabel("Time Step (2.56 s windows)")
     axes[2].set_ylabel("Symbol")

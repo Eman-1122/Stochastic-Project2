@@ -60,11 +60,11 @@ Using the raw `128`-sample inertial signals (measured in units of standard gravi
 
 Why a 2D physical summary outperforms 1D energy binning: a 1D motion-energy feature alone cannot distinguish *Laying* from *Standing/Sitting* because both have near-zero dynamic acceleration. Pairing **Motion Intensity** with **Posture Alignment** preserves physical observability while keeping the symbol alphabet compact ($M = 6$).
 
-#### 4.2 Unsupervised Thresholding via 1D Otsu Variance Maximization
+#### 4.2 Unsupervised Thresholding via Sequential 1D Otsu Variance Maximization
 
 Because roughly 55% of all windows are stationary ($m_t < 0.19\,g$) and 45% involve active locomotion ($m_t \ge 0.19\,g$), naive equal-frequency tertiles (33% / 67%) would slice directly through low-amplitude stationary sensor noise (`~0.015 g`) and mix stationary windows with walking windows.
 
-Instead, we determine all cutoffs **from scratch in NumPy** using **Otsu's 1D between-class variance maximization** on the unlabeled training empirical histogram (`256` bins):
+Instead, we determine all cutoffs **from scratch in NumPy** using **sequential 1D Otsu between-class variance maximization** on the unlabeled training empirical histogram (`256` bins):
 $$\tau^* = \arg\max_{\tau} \; \omega_0(\tau)\,\omega_1(\tau)\,\bigl(\mu_0(\tau) - \mu_1(\tau)\bigr)^2$$
 
 1. **Posture Tilt Cutoff ($\tau_{\text{tilt}}$):** Otsu's method on unlabeled training $g_{x,t}$ locates the exact bimodal valley between horizontal and upright postures at **$\tau_{\text{tilt}} = 0.5253\,g$** ($g_{x,t} < 0.5253\,g \implies \text{Horizontal}$; $g_{x,t} \ge 0.5253\,g \implies \text{Upright}$).
@@ -118,4 +118,5 @@ with Path("data/processed/train_sequences.csv").open("r", encoding="utf-8") as f
 - **Model Design (`R2`):** Although UCI HAR originally has 6 activity labels, our 2D symbols (`O0`–`O5`) separate **4 physical regimes** cleanly (*Upright Stationary* [sitting/standing], *Horizontal Resting* [laying], *Moderate Locomotion* [walking/steady stairs], and *High-Impact Locomotion* [downstairs/vigorous]). Choosing `N = 4` (or `N = 3` if grouping all locomotion together) is recommended over `N = 6`, since sitting and standing both emit `O0 (Low_Upright)`.
 - **Numerical Scaling (`R4`):** Because each subject sequence is `281`–`409` time steps long, unscaled forward/backward probabilities $\alpha_t(i)$ will underflow 64-bit floats (`0.0`) after ~50 steps. Use **Rabiner's scaling factors** $c_t = \sum_{i=1}^{N}\tilde{\alpha}_t(i)$ (where $\log P(O \mid \lambda) = \sum_{t=1}^{T}\log c_t$) or log-space `logsumexp` implemented in NumPy.
 - **Multi-Sequence Baum–Welch (`R4`):** Accumulate expected initial counts $\gamma_1^{(k)}(i)$, transition counts $\sum_t \xi_t^{(k)}(i, j)$, and emission counts $\sum_{t: O_t^{(k)}=m}\gamma_t^{(k)}(i)$ across all $K = 21$ training sequences before normalizing `pi`, `P`, and `E` at each EM step.
+- **Rare Horizontal-Motion Symbols (`R4`, `R8`):** Because `O4` (`0.44%` train, `0.20%` test) and `O5` (`0.20%` train, `0%` test) are rare, use a small epsilon floor or safe `log` guard against zero-probability emissions during Baum–Welch updates and Viterbi decoding.
 - **Post-Training Evaluation (`R6`, `R8`):** Only *after* Baum–Welch has converged, inspect `data/processed/eval_only/train_ground_truth.csv` and `test_ground_truth.csv` to compare learned states and Viterbi-decoded paths against the true physical activities.
