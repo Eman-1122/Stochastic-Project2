@@ -1,0 +1,16 @@
+# Python bytecode & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# OS & IDE metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local-only raw UCI HAR dataset (~265 MB extracted; not pushed to GitHub)
+data/raw/
