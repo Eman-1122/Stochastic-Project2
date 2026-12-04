@@ -1,0 +1,4 @@
+parameter,value_g,method,split_fitted_on
+tau_tilt_g,0.525284,1D_Otsu_Between_Class_Variance,train_unlabeled
+tau_motion_low_g,0.193793,1D_Otsu_Between_Class_Variance,train_unlabeled
+tau_motion_high_g,0.383401,1D_Otsu_Between_Class_Variance,train_unlabeled
