@@ -25,13 +25,14 @@ Unsupervised Hidden Markov Model (HMM) parameter learning with the **Baum–Welc
 ## Documentation
 
 - [R1 — Dataset, Preprocessing, and Discretization](docs/r1_dataset.md)
+- [R2 — HMM Model Design](docs/r2_model_design.md)
 
 ## Tasks Tracker *(temporary — remove before submission)*
 
 | Task | Description | Assigned To | Status |
 | :--- | :--- | :--- | :--- |
 | R1 | Dataset & discretization | Waddah | Done |
-| R2 | Model design (choosing N) | Mohamed Ahmed | Pending |
+| R2 | Model design (choosing N) | Mohamed Ahmed | Done |
 | R3 | Initialization (P, E, π) | Scooby | Pending |
 | R4 | Baum–Welch algorithm | TBD | Pending |
 | R5 | Convergence & log-likelihood plot | Waddah & Eman | Pending |
