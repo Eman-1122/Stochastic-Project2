@@ -26,6 +26,7 @@ Unsupervised Hidden Markov Model (HMM) parameter learning with the **Baum–Welc
 
 - [R1 — Dataset, Preprocessing, and Discretization](docs/r1_dataset.md)
 - [R2 — HMM Model Design](docs/r2_model_design.md)
+- [R3 — HMM Parameter Initialization](docs/r3_initialization.md)
 
 ## Tasks Tracker *(temporary — remove before submission)*
 
