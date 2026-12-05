@@ -121,16 +121,19 @@ def make_plots(runs):
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
     styles = {
-        "informed_asymmetric": ("tab:blue", "-", "informed_asymmetric (18 iters)"),
-        "weak_sticky_random_seed123": ("tab:green", "-", "weak_sticky_random_seed123 (211 iters)"),
-        "dirichlet_random_seed42": ("tab:orange", "--", "dirichlet_random_seed42 (500 cap)"),
+        "informed_asymmetric": ("tab:blue", "-"),
+        "weak_sticky_random_seed123": ("tab:green", "-"),
+        "dirichlet_random_seed42": ("tab:orange", "--"),
     }
+    best_ll = max(float(r["lls"][-1]) for r in runs)
 
     # Plot 1: Log-likelihood vs iteration (full trajectory + early zoom)
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 5))
 
     for run in runs:
-        color, ls, label = styles[run["name"]]
+        color, ls = styles[run["name"]]
+        suffix = f"{run['n_iter']} iters" if run["converged"] else f"{run['n_iter']} cap"
+        label = f"{run['name']} ({suffix})"
         iters, lls = run["iters"], run["lls"]
 
         ax1.plot(iters, lls, color=color, linestyle=ls, linewidth=1.8, label=label)
@@ -142,14 +145,14 @@ def make_plots(runs):
         if iters[-1] <= 25:
             ax2.scatter(iters[-1], lls[-1], color=color, marker=marker, s=45, zorder=4)
 
-    ax1.axhline(-1784.571, color="gray", linestyle=":", linewidth=1.0, label="Best log L (-1,784.57)")
+    ax1.axhline(best_ll, color="gray", linestyle=":", linewidth=1.0, label=f"Best log L ({best_ll:,.2f})")
     ax1.set_xlabel("Iteration k")
     ax1.set_ylabel(r"Training Log-Likelihood  $\log L(\lambda_k)$")
     ax1.set_title("Baum-Welch Convergence Across All Iterations (0-500)")
     ax1.legend(fontsize=8, loc="lower right")
     ax1.grid(alpha=0.25)
 
-    ax2.axhline(-1784.571, color="gray", linestyle=":", linewidth=1.0)
+    ax2.axhline(best_ll, color="gray", linestyle=":", linewidth=1.0)
     ax2.set_xlabel("Iteration k")
     ax2.set_ylabel(r"Training Log-Likelihood  $\log L(\lambda_k)$")
     ax2.set_title("Early Iterations Zoom (k = 0-25)")
@@ -165,7 +168,9 @@ def make_plots(runs):
     fig, ax = plt.subplots(figsize=(10, 4.8))
 
     for run in runs:
-        color, ls, label = styles[run["name"]]
+        color, ls = styles[run["name"]]
+        suffix = f"{run['n_iter']} iters" if run["converged"] else f"{run['n_iter']} cap"
+        label = f"{run['name']} ({suffix})"
         deltas = np.diff(run["lls"])
         k_steps = run["iters"][1:]
         # Floor tiny non-positive round-off strictly for log-axis display
@@ -201,7 +206,7 @@ def main():
         )
 
     print("\nTolerance sensitivity on weak_sticky_random_seed123:")
-    ws = runs[1]
+    ws = next(r for r in runs if r["name"] == "weak_sticky_random_seed123")
     for tol in TEST_TOLS:
         stop_k, stop_ll, conv = simulate_stopping_tol(ws["lls"], tol)
         print(f"  tol={tol:<6g} -> stop at iter {stop_k:3d}, logL={stop_ll:10.4f} (converged={conv})")
