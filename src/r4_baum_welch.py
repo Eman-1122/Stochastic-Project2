@@ -242,7 +242,7 @@ def baum_welch(
 
 # ---------------------------------------------------------------------------
 # Output helpers (handoff for R5 / R6 / R7 / R8)
-# --------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
 def save_result(name: str, result: BaumWelchResult, out_dir: Path = OUT_DIR) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     payload = {
