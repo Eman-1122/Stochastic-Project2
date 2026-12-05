@@ -1,43 +1,4 @@
-"""R4: Baum-Welch (EM) algorithm for a discrete HMM, implemented from scratch in NumPy.
-
-Contents
---------
-- load_sequences            : read the unlabeled R1 sequences (train/test CSV).
-- forward_scaled            : scaled forward pass  -> alpha_hat[t, i], scale c[t].
-- backward_scaled           : scaled backward pass -> beta_hat[t, i].
-- compute_gamma_xi          : posteriors gamma[t, i] and xi[t, i, j].
-- sequence_log_likelihood   : log P(O | lambda) for one sequence.
-- total_log_likelihood      : sum of log P(O^(k) | lambda) over all sequences.
-- baum_welch_step           : one E-step + M-step over all K sequences.
-- baum_welch                : iterate until convergence, returns params + history.
-
-Notation (project PDF): P = transition matrix (N x N), E = emission matrix (N x M),
-pi = initial distribution (N,). Observations are integer symbols 0..M-1.
-
-Scaling (Rabiner, 1989)
------------------------
-Unscaled alpha/beta underflow after ~50 steps (our sequences are 281-409 steps).
-We normalise alpha at every step:
-
-    alpha~_1(i)   = pi_i * E_i(o_1)
-    alpha~_t(j)   = [sum_i alpha_hat_{t-1}(i) * P_ij] * E_j(o_t)
-    c_t           = sum_j alpha~_t(j)
-    alpha_hat_t   = alpha~_t / c_t                     (sums to 1)
-
-    beta_hat_T(i) = 1
-    beta_hat_t(i) = sum_j P_ij * E_j(o_{t+1}) * beta_hat_{t+1}(j) / c_{t+1}
-
-With this convention:
-    log P(O | lambda) = sum_t log c_t
-    gamma_t(i)        = alpha_hat_t(i) * beta_hat_t(i)
-    xi_t(i, j)        = alpha_hat_t(i) * P_ij * E_j(o_{t+1}) * beta_hat_{t+1}(j) / c_{t+1}
-
-Re-estimation over K independent sequences (each starts from pi)
-----------------------------------------------------------------
-    pi_i  = (1/K) * sum_k gamma^(k)_1(i)
-    P_ij  = sum_k sum_{t=1}^{T_k-1} xi^(k)_t(i,j) / sum_k sum_{t=1}^{T_k-1} gamma^(k)_t(i)
-    E_im  = sum_k sum_{t: o_t = m} gamma^(k)_t(i)  / sum_k sum_{t=1}^{T_k} gamma^(k)_t(i)
-"""
+"""R4: Baum-Welch (EM) for a discrete HMM in pure NumPy. Formulas and notation: docs/r4_baum_welch.md."""
 
 from __future__ import annotations
 
@@ -54,7 +15,6 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.r3_initialization import (  # noqa: E402
-    M_SYMBOLS,
     N_STATES,
     STATE_NAMES,
     SYMBOL_CODES,
@@ -97,13 +57,7 @@ def _check_obs(obs: np.ndarray, m_symbols: int) -> np.ndarray:
 # Forward / backward (scaled)
 # ---------------------------------------------------------------------------
 def forward_scaled(obs: np.ndarray, P: np.ndarray, E: np.ndarray, pi: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Scaled forward algorithm.
-
-    Returns
-    -------
-    alpha_hat : (T, N) array, each row sums to 1  (alpha_hat_t(i) = P(S_t = i | o_1..o_t)).
-    c         : (T,) scaling factors, c_t = P(o_t | o_1..o_{t-1}); log P(O) = sum(log c).
-    """
+    """Scaled forward pass -> (alpha_hat (T, N), scaling factors c (T,)); log P(O) = sum(log c)."""
     obs = _check_obs(obs, E.shape[1])
     T, N = len(obs), P.shape[0]
     alpha_hat = np.empty((T, N), dtype=np.float64)
@@ -124,11 +78,7 @@ def forward_scaled(obs: np.ndarray, P: np.ndarray, E: np.ndarray, pi: np.ndarray
 
 
 def backward_scaled(obs: np.ndarray, P: np.ndarray, E: np.ndarray, c: np.ndarray) -> np.ndarray:
-    """Scaled backward algorithm using the forward scaling factors c.
-
-    Returns beta_hat : (T, N) with beta_hat_T = 1 and
-    beta_hat_t(i) = sum_j P_ij E_j(o_{t+1}) beta_hat_{t+1}(j) / c_{t+1}.
-    """
+    """Scaled backward pass using the forward scaling factors c -> beta_hat (T, N)."""
     obs = _check_obs(obs, E.shape[1])
     T, N = len(obs), P.shape[0]
     beta_hat = np.empty((T, N), dtype=np.float64)
@@ -146,11 +96,7 @@ def compute_gamma_xi(
     beta_hat: np.ndarray,
     c: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """State posteriors gamma (T, N) and transition posteriors xi (T-1, N, N).
-
-    gamma_t(i)   = P(S_t = i | O, lambda)
-    xi_t(i, j)   = P(S_t = i, S_{t+1} = j | O, lambda)
-    """
+    """Posteriors gamma (T, N) and xi (T-1, N, N)."""
     obs = np.asarray(obs, dtype=np.int64)
     gamma = alpha_hat * beta_hat
     # Guard against round-off; each row is mathematically exactly 1.
@@ -179,14 +125,18 @@ def total_log_likelihood(sequences: list[np.ndarray], P: np.ndarray, E: np.ndarr
 # ---------------------------------------------------------------------------
 # Baum-Welch
 # ---------------------------------------------------------------------------
+def _safe_normalize(num: np.ndarray, den: np.ndarray, fallback: np.ndarray) -> np.ndarray:
+    """Row-wise num / den; rows with den == 0 are copied from fallback."""
+    out = np.array(fallback, dtype=np.float64, copy=True)
+    ok = den > 0.0
+    out[ok] = num[ok] / den[ok, None]
+    return out
+
+
 def baum_welch_step(
     sequences: list[np.ndarray], P: np.ndarray, E: np.ndarray, pi: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, float]:
-    """One EM iteration over all sequences.
-
-    Returns the re-estimated (P, E, pi) and the log-likelihood of the data under
-    the *input* parameters (i.e. the value that EM is guaranteed not to decrease).
-    """
+    """One EM iteration over all sequences -> (P_new, E_new, pi_new, log L of the input params)."""
     N, M = E.shape
     pi_num = np.zeros(N)
     trans_num = np.zeros((N, N))
@@ -209,10 +159,11 @@ def baum_welch_step(
         np.add.at(emit_num.T, obs, gamma)  # emit_num[:, o_t] += gamma_t
         emit_den += gamma.sum(axis=0)
 
-    # M-step: normalise expected counts
+    # M-step: normalise expected counts. A state with no expected visits (zero
+    # denominator) keeps its previous row instead of producing NaN.
     new_pi = pi_num / len(sequences)
-    new_P = trans_num / trans_den[:, None]
-    new_E = emit_num / emit_den[:, None]
+    new_P = _safe_normalize(trans_num, trans_den, P)
+    new_E = _safe_normalize(emit_num, emit_den, E)
 
     # Remove floating round-off so rows are stochastic to machine precision
     new_pi /= new_pi.sum()
@@ -245,14 +196,9 @@ def baum_welch(
     max_iter: int = DEFAULT_MAX_ITER,
     verbose: bool = False,
 ) -> BaumWelchResult:
-    """Run Baum-Welch until convergence.
+    """Iterate EM until log L(k) - log L(k-1) < tol or max_iter updates.
 
-    Stopping criterion: stop when the log-likelihood improvement between two
-    successive iterations satisfies  log L(lambda_{k}) - log L(lambda_{k-1}) < tol
-    (default tol = 1e-6), or after max_iter iterations.
-
-    log_likelihoods[k] is the training log-likelihood of the parameters after k
-    updates (log_likelihoods[0] is the initialisation), so it is non-decreasing.
+    log_likelihoods[k] is the training log-likelihood after k updates (index 0 = initialization).
     """
     validate_hmm_params(P0, E0, pi0, n_states=P0.shape[0], m_symbols=E0.shape[1])
     P, E, pi = (np.array(x, dtype=np.float64, copy=True) for x in (P0, E0, pi0))
@@ -273,8 +219,14 @@ def baum_welch(
                 break
         P, E, pi = new_P, new_E, new_pi
     else:
-        # Exhausted max_iter: record the log-likelihood of the final parameters
+        # Exhausted max_iter: record log L of the final parameters and apply the
+        # same stopping test, so a run that converges exactly at max_iter is flagged.
         history.append(total_log_likelihood(sequences, P, E, pi))
+        if len(history) >= 2:
+            delta = history[-1] - history[-2]
+            if delta < -1e-8 * max(1.0, abs(history[-2])):
+                raise RuntimeError(f"Log-likelihood decreased at iteration {max_iter}: delta={delta:.3e}")
+            converged = delta < tol
 
     validate_hmm_params(P, E, pi, n_states=P.shape[0], m_symbols=E.shape[1])
     return BaumWelchResult(
@@ -290,7 +242,7 @@ def baum_welch(
 
 # ---------------------------------------------------------------------------
 # Output helpers (handoff for R5 / R6 / R7 / R8)
-# ---------------------------------------------------------------------------
+# --------------------------------------------------------------------------
 def save_result(name: str, result: BaumWelchResult, out_dir: Path = OUT_DIR) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     payload = {
