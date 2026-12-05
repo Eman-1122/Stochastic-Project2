@@ -14,38 +14,60 @@ Among the three [R3](r3_initialization.md) initializations trained in R4, `infor
 
 ---
 
-## 2. Emission Matrix $E$ and Dominant Symbols
+## 2. Final Learned Parameters ($P$, $E$, $\pi$)
 
-| State | Dominant Symbol(s) | $E_{i, \text{dom}}$ | Secondary Emissions | Interpretation |
-| :---: | :--- | :---: | :--- | :--- |
-| `S0` | `O0` (`Low_Upright`) | `0.9912` | `O1` (`0.0088`) | **Upright stillness** — minimal dynamic motion with vertical torso |
-| `S1` | `O3` (`Low_Horizontal`) | `0.9669` | `O4` (`0.0225`), `O5` (`0.0105`) | **Horizontal rest** — lying posture with occasional posture shifts |
-| `S2` | `O1` (`Medium_Upright`) | `0.9927` | `O2` (`0.0058`), `O0` (`0.0015`) | **Moderate upright movement** — steady locomotion |
-| `S3` | `O2` (`High_Upright`) | `0.9640` | `O1` (`0.0360`) | **Vigorous upright movement** — high-impact / brisk locomotion |
+Values below are rounded to 4 decimal places (`0.0000` denotes entries smaller than $10^{-16}$).
 
-Each state has a sharp, nearly unimodal emission distribution, matching the four-state design hypothesized in R2.
+### 2.1 Initial State Distribution $\pi$
+
+| `S0` | `S1` | `S2` | `S3` |
+| :---: | :---: | :---: | :---: |
+| **`1.0000`** | `0.0000` | `0.0000` | `0.0000` |
+
+Every volunteer's recording begins with upright stillness (`STANDING`, emitting `O0`), so $\pi_0 = 1.0$.
+
+### 2.2 Transition Matrix $P$ ($4 \times 4$)
+
+| From \ To | `S0` | `S1` | `S2` | `S3` |
+| :--- | :---: | :---: | :---: | :---: |
+| **`S0`** | **`0.9834`** | `0.0166` | `0.0000` | `0.0000` |
+| **`S1`** | `0.0014` | **`0.9691`** | `0.0274` | `0.0022` |
+| **`S2`** | `0.0088` | `0.0000` | **`0.9503`** | `0.0409` |
+| **`S3`** | `0.0026` | `0.0000` | `0.0609` | **`0.9365`** |
+
+### 2.3 Emission Matrix $E$ ($4 \times 6$)
+
+| State | `O0` (`Low_Upright`) | `O1` (`Medium_Upright`) | `O2` (`High_Upright`) | `O3` (`Low_Horizontal`) | `O4` (`Med_Horiz`) | `O5` (`High_Horiz`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`S0`** | **`0.9912`** | `0.0088` | `0.0000` | `0.0000` | `0.0000` | `0.0000` |
+| **`S1`** | `0.0000` | `0.0000` | `0.0000` | **`0.9669`** | `0.0225` | `0.0105` |
+| **`S2`** | `0.0015` | **`0.9927`** | `0.0058` | `0.0000` | `0.0000` | `0.0000` |
+| **`S3`** | `0.0000` | `0.0360` | **`0.9640`** | `0.0000` | `0.0000` | `0.0000` |
+
+![Learned Transition and Emission Matrices](../outputs/r6/r6_transition_emission_heatmaps.png)
 
 ---
 
-## 3. Transition Matrix $P$, Dwell Times, and Stationary Distribution
+## 3. State Dynamics: Dwell Times and Stationary Distribution
 
 All four states are strongly persistent ($P_{ii} > 0.93$). Each sensor window advances by `1.28 s` (`2.56 s` window with 50% overlap), giving expected dwell times $\mathbb{E}[D_i] = 1 / (1 - P_{ii})$:
 
-| State | $P_{ii}$ (Self-Transition) | Expected Dwell (windows) | Expected Dwell (sec) | Stationary $\pi_\infty$ | Main Outgoing Transitions |
-| :---: | :---: | :---: | :---: | :---: | :--- |
-| `S0` | `0.9834` | `60.12` | `77.0 s` | `24.75%` | `S0 -> S1` (`0.0166`) |
-| `S1` | `0.9691` | `32.32` | `41.4 s` | `13.31%` | `S1 -> S2` (`0.0274`), `S1 -> S3` (`0.0022`), `S1 -> S0` (`0.0014`) |
-| `S2` | `0.9503` | `20.13` | `25.8 s` | `37.41%` | `S2 -> S3` (`0.0409`), `S2 -> S0` (`0.0088`) |
-| `S3` | `0.9365` | `15.74` | `20.1 s` | `24.53%` | `S3 -> S2` (`0.0609`), `S3 -> S0` (`0.0026`) |
+| State | Dominant Symbol | Entropy (bits) | $P_{ii}$ | Expected Dwell (windows) | Expected Dwell (sec) | Stationary $\pi_\infty$ | Main Outgoing Transitions |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `S0` | `O0` (`0.9912`) | `0.0727` | `0.9834` | `60.12` | `77.0 s` | `24.75%` | `S0 -> S1` (`0.0166`) |
+| `S1` | `O3` (`0.9669`) | `0.2393` | `0.9691` | `32.32` | `41.4 s` | `13.31%` | `S1 -> S2` (`0.0274`), `S1 -> S3` (`0.0022`), `S1 -> S0` (`0.0014`) |
+| `S2` | `O1` (`0.9927`) | `0.0674` | `0.9503` | `20.13` | `25.8 s` | `37.41%` | `S2 -> S3` (`0.0409`), `S2 -> S0` (`0.0088`) |
+| `S3` | `O2` (`0.9640`) | `0.2236` | `0.9365` | `15.74` | `20.1 s` | `24.53%` | `S3 -> S2` (`0.0609`), `S3 -> S0` (`0.0026`) |
 
-- **Initial distribution $\pi$:** $\pi_0 = 1.0$, reflecting that every volunteer's recording protocol begins with upright stillness (`STANDING` emitting `O0`).
-- **Transition structure:** Transitions follow the physical recording order (`S0 -> S1 -> S2 <-> S3 -> S0`). Direct jumps between upright stillness (`S0`) and vigorous movement (`S3`) are near zero, and locomotion states (`S2`, `S3`) do not transition directly into horizontal rest (`S1`) without passing through upright stillness (`S0`).
+Transitions follow the physical recording order (`S0 -> S1 -> S2 <-> S3 -> S0`). Direct jumps between upright stillness (`S0`) and vigorous movement (`S3`) are near zero, and locomotion states (`S2`, `S3`) return to upright stillness (`S0`) rather than jumping directly into horizontal rest (`S1`).
 
 ---
 
 ## 4. Post-Training Ground-Truth Evaluation (`eval_only/`)
 
 After training, we decode the per-window MAP hidden state $\hat{s}_t = \arg\max_i \gamma_t(i)$ using `forward_scaled`, `backward_scaled`, and `compute_gamma_xi` from [src/r4_baum_welch.py](../src/r4_baum_welch.py) (full Viterbi path decoding is left to **R8**) and cross-tabulate against the true UCI HAR activity labels.
+
+![Train and Test Activity vs Decoded State](../outputs/r6/r6_state_activity_alignment.png)
 
 ### 4.1 Training Set (21 subjects, 7,352 windows)
 
