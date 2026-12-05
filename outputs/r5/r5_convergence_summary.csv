@@ -1,4 +1,0 @@
-initialization,n_iter,converged,monotone,initial_loglik,final_loglik,total_gain,first_step_gain,final_step_gain,min_step_gain,iter_99pct_gain
-informed_asymmetric,18,True,True,-4976.070756,-1784.571039,3191.499717,3015.833110,5.480e-07,5.480e-07,2
-weak_sticky_random_seed123,211,True,True,-12698.997028,-1784.571039,10914.425989,7453.247901,4.122e-07,4.122e-07,193
-dirichlet_random_seed42,500,False,True,-13103.502996,-3592.948619,9510.554377,3309.938621,1.397e-04,1.397e-04,7
