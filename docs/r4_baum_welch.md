@@ -4,7 +4,7 @@
 
 ```bash
 python src/r4_baum_welch.py           # train from all three R3 initializations, write outputs/r4/
-python tests/test_r4_baum_welch.py    # verification suite (6 checks)
+python tests/test_r4_baum_welch.py    # verification suite (8 checks)
 ```
 
 ---
@@ -54,6 +54,8 @@ Function: `baum_welch_step(sequences, P, E, pi) -> (P_new, E_new, pi_new, logL_o
 - **Stopping rule:** stop when $\log L(\lambda_k) - \log L(\lambda_{k-1}) < 10^{-6}$, or after 500 updates.
 - `log_likelihoods[k]` is the training log-likelihood after $k$ updates. Index 0 is the initialisation. R5 can plot this list directly.
 - **Safety check:** EM must never decrease the likelihood, so the loop raises an error if a decrease larger than round-off appears.
+- **Converging at the cap:** the stopping test is also applied after the last allowed update, so a run that converges exactly at `max_iter` is reported as `converged=True`.
+- **Zero-denominator guard:** if a state gets no expected visits, its denominator in the re-estimation formulas is 0. That state keeps its previous row of $P$/$E$ instead of turning into `NaN`. This does not happen on our data; it is a defensive check.
 
 ---
 
@@ -90,7 +92,7 @@ P, E, pi = load_result("informed_asymmetric")
 
 ## 7. Verification (debugging)
 
-`tests/test_r4_baum_welch.py` checks the implementation against independent methods. All 6 checks pass:
+`tests/test_r4_baum_welch.py` checks the implementation against independent methods. All 8 checks pass:
 
 1. **Forward vs brute force:** $\log P(O\mid\lambda)$ equals the log of the sum over every hidden path (20 random models, $T \le 6$), within $10^{-10}$.
 2. **Scaled vs log-space:** on the real 347-step sequence of subject 1, the scaled forward pass matches an independent `logsumexp` forward pass for all three R3 initializations.
@@ -98,3 +100,5 @@ P, E, pi = load_result("informed_asymmetric")
 4. **EM step vs textbook:** one re-estimation step over 4 sequences matches a naive unscaled loop implementation within $10^{-12}$.
 5. **Monotonicity:** on the real training data the log-likelihood never decreases, for every initialization. All learned matrices pass `validate_hmm_params`.
 6. **Reference library:** after 25 iterations from the same start, `P`, `E`, `pi` and log L match `hmmlearn.CategoricalHMM` within $10^{-8}$. This uses hmmlearn for comparison only and is skipped if it is not installed.
+7. **Zero-denominator guard:** with an unreachable state, one EM step returns finite, valid matrices and keeps that state's rows (the previous version produced `NaN`).
+8. **Converged at `max_iter`:** setting `max_iter` to the exact convergence iteration gives `converged=True` and the same parameters as the uncapped run.
