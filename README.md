@@ -17,17 +17,20 @@ Unsupervised Hidden Markov Model (HMM) parameter learning with the **Baum–Welc
 ├── src/
 │   ├── r1_dataset.py                  # R1: Raw signal extraction & pure-NumPy 2D Otsu discretization
 │   ├── r3_initialization.py           # R3: Asymmetric initializations of P, E, π + validation
-│   └── r4_baum_welch.py               # R4: Scaled forward/backward, γ/ξ, re-estimation, EM loop
+│   ├── r4_baum_welch.py               # R4: Scaled forward/backward, γ/ξ, re-estimation, EM loop
+│   └── r5_convergence.py              # R5: Convergence checks, tolerance sensitivity, log-likelihood plots
 ├── tests/
 │   └── test_r4_baum_welch.py          # R4 verification (brute force, log-space, textbook step, hmmlearn)
 ├── outputs/
 │   ├── r1/                            # R1 diagnostic plots (feature space, symbol distribution, timeline)
-│   └── r4/                            # R4 learned P/E/π per initialization + log-likelihood histories
+│   ├── r4/                            # R4 learned P/E/π per initialization + log-likelihood histories
+│   └── r5/                            # R5 convergence plots and summary tables
 └── docs/
     ├── r1_dataset.md                  # R1 written report & downstream handoff guide for R2–R8
     ├── r2_model_design.md             # R2 choice of N = 4
     ├── r3_initialization.md           # R3 initial P, E, π
-    └── r4_baum_welch.md               # R4 algorithm, formulas, results, verification
+    ├── r4_baum_welch.md               # R4 algorithm, formulas, results, verification
+    └── r5_convergence.md              # R5 stopping criterion, monotonicity, log-likelihood curves
 ```
 
 ## Documentation
@@ -36,6 +39,7 @@ Unsupervised Hidden Markov Model (HMM) parameter learning with the **Baum–Welc
 - [R2 — HMM Model Design](docs/r2_model_design.md)
 - [R3 — HMM Parameter Initialization](docs/r3_initialization.md)
 - [R4 — Baum–Welch Algorithm](docs/r4_baum_welch.md)
+- [R5 — Convergence Analysis and Log-Likelihood Curves](docs/r5_convergence.md)
 
 ## Tasks Tracker *(temporary — remove before submission)*
 
@@ -45,7 +49,7 @@ Unsupervised Hidden Markov Model (HMM) parameter learning with the **Baum–Welc
 | R2 | Model design (choosing N) | Mohamed Ahmed | Done |
 | R3 | Initialization (P, E, π) | Tbi| Done |
 | R4 | Baum–Welch algorithm | Scooby &Fadi | Done |
-| R5 | Convergence & log-likelihood plot | Waddah & Eman | Pending |
+| R5 | Convergence & log-likelihood plot | Waddah & Eman | Done |
 | R6 | Results & state interpretation | Eman | Pending |
 | R7 | Comparing different initializations |ODI| Pending |
 | R8 | Viterbi decoding / sequence likelihood | Karam | Pending |
