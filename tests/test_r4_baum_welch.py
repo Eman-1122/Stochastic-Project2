@@ -13,6 +13,8 @@ Checks
 6. Log-likelihood is non-decreasing on the real training data for every R3 initialization.
 7. Learned parameters are valid stochastic matrices.
 8. (optional) Agreement with hmmlearn.CategoricalHMM used ONLY as a reference, as R4 allows.
+9. A state with zero expected visits keeps its previous P/E rows (no NaN).
+10. A run that converges exactly at max_iter is flagged as converged.
 """
 
 from __future__ import annotations
@@ -186,6 +188,31 @@ def test_against_hmmlearn_reference():
     assert np.allclose(ours.E, ref.emissionprob_, atol=1e-8)
     assert np.allclose(ours.pi, ref.startprob_, atol=1e-8)
     assert np.isclose(ours.final_log_likelihood, ref.score(X, lengths), atol=1e-6)
+
+
+def test_zero_denominator_guard():
+    # State 3 is unreachable (pi_3 = 0 and no transitions into it): its expected counts are 0.
+    P = np.array([[0.6, 0.2, 0.2, 0.0], [0.3, 0.5, 0.2, 0.0], [0.1, 0.4, 0.5, 0.0], [0.25, 0.25, 0.25, 0.25]])
+    E = RNG.dirichlet(np.ones(6), size=4)
+    pi = np.array([0.5, 0.3, 0.2, 0.0])
+    seqs = [RNG.integers(0, 6, size=30) for _ in range(3)]
+    P1, E1, pi1, _ = baum_welch_step(seqs, P, E, pi)
+    for arr in (P1, E1, pi1):
+        assert np.all(np.isfinite(arr))
+    assert np.allclose(P1[3], P[3]) and np.allclose(E1[3], E[3])
+    validate_hmm_params(P1, E1, pi1)
+
+
+def test_converged_flag_at_max_iter():
+    train = load_sequences()
+    P0, E0, pi0 = get_initializations()["informed_asymmetric"]
+    full = baum_welch(train, P0, E0, pi0)
+    assert full.converged
+    capped = baum_welch(train, P0, E0, pi0, max_iter=full.n_iter)  # stop exactly where it converges
+    assert capped.converged and capped.n_iter == full.n_iter
+    assert np.allclose(capped.P, full.P) and np.allclose(capped.E, full.E) and np.allclose(capped.pi, full.pi)
+    short = baum_welch(train, P0, E0, pi0, max_iter=3)
+    assert not short.converged and short.n_iter == 3
 
 
 if __name__ == "__main__":
