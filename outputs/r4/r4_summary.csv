@@ -1,4 +1,0 @@
-initialization,n_iter,converged,initial_train_loglik,final_train_loglik,test_loglik
-informed_asymmetric,18,True,-4976.070756,-1784.571039,-667.995591
-dirichlet_random_seed42,500,False,-13103.502996,-3592.948619,-1223.999162
-weak_sticky_random_seed123,211,True,-12698.997028,-1784.571039,-667.995567
