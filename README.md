@@ -15,11 +15,19 @@ Unsupervised Hidden Markov Model (HMM) parameter learning with the **Baum–Welc
 │       ├── discretization_thresholds.csv  # Unsupervised Otsu thresholds fitted on train
 │       └── eval_only/                 # Post-training ground-truth labels (ONLY for R6/R8 evaluation!)
 ├── src/
-│   └── r1_dataset.py                  # R1: Raw signal extraction & pure-NumPy 2D Otsu discretization
+│   ├── r1_dataset.py                  # R1: Raw signal extraction & pure-NumPy 2D Otsu discretization
+│   ├── r3_initialization.py           # R3: Asymmetric initializations of P, E, π + validation
+│   └── r4_baum_welch.py               # R4: Scaled forward/backward, γ/ξ, re-estimation, EM loop
+├── tests/
+│   └── test_r4_baum_welch.py          # R4 verification (brute force, log-space, textbook step, hmmlearn)
 ├── outputs/
-│   └── r1/                            # R1 diagnostic plots (feature space, symbol distribution, timeline)
+│   ├── r1/                            # R1 diagnostic plots (feature space, symbol distribution, timeline)
+│   └── r4/                            # R4 learned P/E/π per initialization + log-likelihood histories
 └── docs/
-    └── r1_dataset.md                  # R1 written report & downstream handoff guide for R2–R8
+    ├── r1_dataset.md                  # R1 written report & downstream handoff guide for R2–R8
+    ├── r2_model_design.md             # R2 choice of N = 4
+    ├── r3_initialization.md           # R3 initial P, E, π
+    └── r4_baum_welch.md               # R4 algorithm, formulas, results, verification
 ```
 
 ## Documentation
@@ -27,6 +35,7 @@ Unsupervised Hidden Markov Model (HMM) parameter learning with the **Baum–Welc
 - [R1 — Dataset, Preprocessing, and Discretization](docs/r1_dataset.md)
 - [R2 — HMM Model Design](docs/r2_model_design.md)
 - [R3 — HMM Parameter Initialization](docs/r3_initialization.md)
+- [R4 — Baum–Welch Algorithm](docs/r4_baum_welch.md)
 
 ## Tasks Tracker *(temporary — remove before submission)*
 
@@ -35,7 +44,7 @@ Unsupervised Hidden Markov Model (HMM) parameter learning with the **Baum–Welc
 | R1 | Dataset & discretization | Waddah | Done |
 | R2 | Model design (choosing N) | Mohamed Ahmed | Done |
 | R3 | Initialization (P, E, π) | Tbi| Done |
-| R4 | Baum–Welch algorithm | Scooby &Fadi | Pending |
+| R4 | Baum–Welch algorithm | Scooby &Fadi | Done |
 | R5 | Convergence & log-likelihood plot | Waddah & Eman | Pending |
 | R6 | Results & state interpretation | Eman | Pending |
 | R7 | Comparing different initializations |ODI| Pending |
