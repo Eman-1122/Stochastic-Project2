@@ -1,0 +1,5 @@
+state_id,state_name,dominant_symbol,dominant_emission_prob,emission_entropy_bits,self_transition_prob,expected_dwell_windows,expected_dwell_sec,stationary_prob,train_windows,top_activity,top_activity_purity
+0,S0_Upright_Stillness,O0,0.9912,0.0727,0.9834,60.12,77.0,0.2475,2645,STANDING,0.5195
+1,S1_Horizontal_Rest,O3,0.9669,0.2393,0.9691,32.32,41.4,0.1331,1422,LAYING,0.9895
+2,S2_Moderate_Upright,O1,0.9927,0.0674,0.9503,20.13,25.8,0.3741,2048,WALKING,0.5430
+3,S3_Vigorous_Upright,O2,0.9640,0.2236,0.9365,15.74,20.1,0.2453,1237,WALKING_DOWNSTAIRS,0.6564
