@@ -15,12 +15,12 @@ The table gives the state order for initialization. The expected emissions descr
 
 ## Why four states
 
-Posture distinguishes two common low-motion patterns. The training set contains 2,625 `O0` windows and 1,375 `O3` windows. The two upright movement levels also have substantial support, with 2,087 `O1` windows and 1,218 `O2` windows. Four states let the HMM estimate separate emission and transition patterns for both of those movement levels. A three-state design would pool them into a single expected movement state. [R1 observation codebook](../data/processed/symbol_codebook.csv)
+Posture distinguishes two common low-motion patterns. The [R1 observation codebook](../data/processed/symbol_codebook.csv) reports 2,625 `O0` windows and 1,375 `O3` windows. The two upright movement levels also have substantial support, with 2,087 `O1` windows and 1,218 `O2` windows. Four states let the HMM estimate separate emission and transition patterns for both of those movement levels. A three-state design would pool them into a single expected movement state.
 
-A six-state design based on a separate state for each observation would give the two rare horizontal-motion symbols, `O4` and `O5`, dedicated states even though they occur in only 47 of the 7,352 training windows combined. We treat them as possible emissions from brief movements. The original activity labels also give limited guidance for choosing the state count because, for example, both sitting and standing can produce `O0`.
+A six-state design based on a separate state for each observation would give the two rare horizontal-motion symbols, `O4` and `O5`, dedicated states even though they occur in only 47 of the 7,352 training windows combined. We treat them as possible emissions from brief movements. The original activity labels also give limited guidance for choosing the state count because, for example, both sitting and standing can produce `O0`. With six observation symbols, the HMM has $N(N-1) + N(6-1) + (N-1)$ free parameters across $P$, $E$, and $\pi$. This gives 35 for $N=4$ and 65 for $N=6$.
 
-These interpretations are hypotheses for the unlabeled training sequences. After training, the emission distributions and decoded sequences can show whether moderate and vigorous movement formed distinct states. The `eval_only` labels are reserved for post-training interpretation.
+These interpretations are hypotheses for the unlabeled training sequences. After training, the emission distributions and decoded sequences can show whether moderate and vigorous movement formed distinct states. The `eval_only` labels are reserved for post-training interpretation. In unsupervised Baum–Welch, the learned state indices 0–3 can permute. R6 matches the learned states to interpretations using their emission profiles and post-training evaluation.
 
 ## Handoff to R3
 
-Use state order 0–3 as listed above and observation columns `O0` through `O5` in codebook order. This gives (P) shape 4 × 4, (E) shape 4 × 6, and (pi) length 4. Each participant starts a separate sequence with the same initial distribution (pi).
+Use state order 0–3 as listed above and observation columns `O0` through `O5` in codebook order. The shape of $P$ is 4 × 4, the shape of $E$ is 4 × 6, and $\pi$ has length 4. Each participant starts a separate sequence with the same initial distribution $\pi$.
